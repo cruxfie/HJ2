@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>[체육] 생명을 구하는 심폐소생술</title>
+<style>
+  :root {
+    --bg: #fbf7f2;
+    --ink: #1d2230;
+    --muted: #6e7381;
+    --red: #d7263d;
+    --red-soft: #fde8ea;
+    --green: #1f9d6b;
+    --line: #e6dfd5;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    /* TV 화면 크기에 맞춰 글자 크기가 함께 커지도록 */
+    font-size: min(1.9vw, 3.3vh);
+    word-break: keep-all;
+  }
+
+  .slide {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 5vh 8vw 13vh;
+    opacity: 0; visibility: hidden;
+    transform: translateX(3vw);
+    transition: opacity .45s, transform .45s, visibility .45s;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; }
+  .slide.prev { transform: translateX(-3vw); }
+
+  .tag {
+    display: inline-block; align-self: flex-start;
+    background: var(--red); color: #fff;
+    font-weight: 700; font-size: .9em;
+    padding: .3em .9em; border-radius: 999px;
+    margin-bottom: 1.2em;
+  }
+  .step {
+    color: var(--red); font-weight: 800; font-size: 1em;
+    letter-spacing: .05em; margin-bottom: .6em;
+  }
+  h1 { font-size: 3.6em; line-height: 1.15; margin: 0; letter-spacing: -0.03em; }
+  h2 { font-size: 2.6em; line-height: 1.2; margin: 0 0 .7em; letter-spacing: -0.02em; }
+  p.lead { font-size: 1.4em; color: var(--muted); margin: 1em 0 0; }
+
+  .row { display: flex; gap: 5vw; align-items: center; }
+  .row > .text { flex: 1.7; }
+  .row > .visual { flex: 1; display: flex; justify-content: center; align-items: center; }
+
+  .big { font-size: 1.6em; line-height: 1.5; margin: 0; }
+  .big b { color: var(--red); }
+  ul.big { padding-left: 1.1em; }
+  ul.big li { margin: .3em 0; }
+
+  .callout {
+    display: inline-flex; align-items: center; gap: .5em;
+    background: var(--red-soft); color: var(--red);
+    font-weight: 800; font-size: 1.5em;
+    padding: .45em 1em; border-radius: 16px; margin-top: 1em;
+  }
+
+  /* 숫자 카드 */
+  .stats { display: flex; gap: 2vw; margin-top: 1.2em; align-items: flex-start; }
+  .stat {
+    background: #fff; border: 2px solid var(--line); border-radius: 22px;
+    padding: .7em 1.1em; min-width: 7em;
+  }
+  .stat .v { white-space: nowrap; font-size: 2.4em; font-weight: 900; color: var(--red); line-height: 1.1; }
+  .stat .k { white-space: nowrap; color: var(--muted); font-size: 1em; margin-top: .2em; }
+
+  /* 그림: 하트 박동 (분당 110회 속도로 뜀) */
+  .heart {
+    width: 16vw; height: 16vw; max-width: 30vh; max-height: 30vh;
+    animation: beat calc(60s / 110) infinite;
+  }
+  @keyframes beat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.14); }
+    30% { transform: scale(.98); }
+  }
+  .beat-label { text-align: center; color: var(--muted); margin-top: .8em; font-size: 1em; }
+
+  /* 그림: 순서 아이콘 */
+  .icon-circle {
+    width: 20vw; height: 20vw; max-width: 36vh; max-height: 36vh;
+    border-radius: 50%; background: #fff; border: 3px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 6em; font-weight: 900; color: var(--red);
+  }
+  .icon-circle svg { width: 60%; height: 60%; }
+
+  /* 퀴즈 */
+  .choices {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2vh 2vw; margin-top: .4em;
+  }
+  .choice {
+    background: #fff; border: 3px solid var(--line); border-radius: 22px;
+    padding: .7em 1em; font-size: 1.8em; font-weight: 800;
+    display: flex; align-items: center; gap: .6em;
+    transition: all .4s;
+  }
+  .choice .no {
+    width: 1.6em; height: 1.6em; border-radius: 50%;
+    background: var(--bg); color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center; font-size: .8em;
+    flex-shrink: 0;
+  }
+  .revealed .choice { opacity: .3; }
+  .revealed .choice.correct {
+    opacity: 1; border-color: var(--green); background: #e7f6ef; color: var(--green);
+    transform: scale(1.04);
+  }
+  .revealed .choice.correct .no { background: var(--green); color: #fff; }
+
+  .reveal-btn {
+    align-self: flex-start; margin-top: 1.4em;
+    font: inherit; font-size: 1.4em; font-weight: 800;
+    background: var(--red); color: #fff; border: none; border-radius: 999px;
+    padding: .55em 1.6em; cursor: pointer;
+  }
+  .reveal-btn:active { transform: scale(.97); }
+  .answer {
+    margin-top: 1em; font-size: 1.4em; color: var(--green); font-weight: 700;
+    opacity: 0; transition: opacity .5s;
+  }
+  .revealed .answer { opacity: 1; }
+  .revealed .reveal-btn { display: none; }
+
+  /* 하단 진행 표시와 조작 버튼 */
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2vh 3vw; z-index: 10;
+  }
+  .dots { display: flex; gap: .5em; }
+  .dot { width: .7em; height: .7em; border-radius: 50%; background: var(--line); cursor: pointer; transition: all .3s; }
+  .dot.on { background: var(--red); width: 2em; border-radius: 999px; }
+  .nav { display: flex; gap: .6em; align-items: center; }
+  .nav button {
+    font: inherit; font-size: .9em; background: #fff; color: var(--ink);
+    border: 2px solid var(--line); border-radius: 999px; padding: .35em 1em; cursor: pointer;
+  }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .page { color: var(--muted); font-size: .85em; font-variant-numeric: tabular-nums; min-width: 3.5em; text-align: center; }
+  .help { color: var(--muted); font-size: .7em; margin-right: 1em; }
+
+  /* ===== 인트로 모션 ===== */
+  .intro { overflow: hidden; }
+  .ecg-bg {
+    position: absolute; left: 0; right: 0; bottom: 8vh;
+    width: 100%; height: 11vh;
+    pointer-events: none; z-index: 0;
+  }
+  .ecg-line {
+    fill: none; stroke: var(--red); stroke-width: 3; opacity: .12;
+    stroke-dasharray: 1000; stroke-dashoffset: 1000;
+  }
+  .intro .row { position: relative; z-index: 1; }
+  .mask { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: .08em; }
+  .i-line { display: inline-block; transform: translateY(110%); }
+  .i-tag, .i-lead, .i-steps { opacity: 0; }
+  .i-steps {
+    display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: .45em;
+    margin-top: 1.6em; font-size: .85em; font-weight: 700; color: var(--ink);
+  }
+  .i-steps span { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: .3em .9em; }
+  .i-steps i { font-style: normal; color: var(--red); }
+
+  .i-heart-wrap {
+    position: relative; width: 22vw; height: 22vw; max-width: 40vh; max-height: 40vh;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .i-heart { width: 80%; height: 80%; transform: scale(0); position: relative; z-index: 1; }
+  .i-pulse { stroke-dasharray: 100; stroke-dashoffset: 100; }
+  .ring {
+    position: absolute; inset: 10%; border-radius: 50%;
+    border: 3px solid var(--red); opacity: 0;
+  }
+
+  .intro.play .ecg-line   { animation: ecgDraw 2.2s .1s ease-in-out forwards; }
+  .intro.play .i-tag      { animation: popIn .5s 1.0s cubic-bezier(.3,1.6,.5,1) forwards; }
+  .intro.play .i-line.l1  { animation: rise .8s 1.2s cubic-bezier(.2,.8,.2,1) forwards; }
+  .intro.play .i-line.l2  { animation: rise .8s 1.4s cubic-bezier(.2,.8,.2,1) forwards; }
+  .intro.play .i-lead     { animation: fadeUp .7s 2.0s ease-out forwards; }
+  .intro.play .i-steps    { animation: fadeUp .7s 2.4s ease-out forwards; }
+  .intro.play .i-heart    { animation: heartIn .9s 1.6s cubic-bezier(.3,1.5,.5,1) forwards,
+                                       introBeat calc(60s / 110) 2.6s infinite; }
+  .intro.play .i-pulse    { animation: pulseDraw 1.6s 2.2s linear infinite; }
+  .intro.play .ring       { animation: ring 1.8s ease-out infinite; }
+  .intro.play .r1 { animation-delay: 2.4s; }
+  .intro.play .r2 { animation-delay: 3.0s; }
+  .intro.play .r3 { animation-delay: 3.6s; }
+
+  @keyframes ecgDraw  { to { stroke-dashoffset: 0; } }
+  @keyframes rise     { to { transform: translateY(0); } }
+  @keyframes popIn    { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+  @keyframes fadeUp   { from { opacity: 0; transform: translateY(1em); } to { opacity: 1; transform: none; } }
+  @keyframes heartIn  { from { transform: scale(0) rotate(-12deg); } to { transform: scale(1) rotate(0); } }
+  @keyframes introBeat {
+    0%, 100% { transform: scale(1); }
+    15% { transform: scale(1.1); }
+    30% { transform: scale(.97); }
+  }
+  @keyframes pulseDraw {
+    0%   { stroke-dashoffset: 100; opacity: 1; }
+    60%  { stroke-dashoffset: 0;   opacity: 1; }
+    100% { stroke-dashoffset: 0;   opacity: 0; }
+  }
+  @keyframes ring {
+    0%   { transform: scale(.8); opacity: .5; }
+    100% { transform: scale(1.6); opacity: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .intro.play * { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+  }
+
+  /* ===== 입장 폼 ===== */
+  .entry { gap: .6em; }
+  .entry input {
+    font: inherit; font-size: 1.15em; padding: .5em .8em; width: 5.5em;
+    border: 2px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink);
+  }
+  .entry #stuName { width: 8em; }
+  .entry input:focus { outline: none; border-color: var(--red); }
+  .entry button {
+    font: inherit; font-size: 1.15em; font-weight: 800; cursor: pointer;
+    background: var(--red); color: #fff; border: none; border-radius: 14px; padding: .5em 1.3em;
+  }
+  .entry.shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-8px); } 40%,80% { transform: translateX(8px); } }
+  .entry-msg { margin-top: .8em; font-size: 1.2em; font-weight: 800; color: var(--green); min-height: 1.3em; }
+  .skip-link {
+    display: block; margin-top: .4em; padding: 0; background: none; border: none; cursor: pointer;
+    font: inherit; font-size: .75em; color: var(--muted); text-decoration: underline; opacity: 0;
+  }
+  .intro.play .skip-link { animation: fadeUp .7s 2.8s ease-out forwards; }
+  .entered .entry, .entered .skip-link { display: none; }
+  .who {
+    background: var(--red-soft); color: var(--red); font-weight: 800; font-size: .85em;
+    border-radius: 999px; padding: .25em .9em; margin-right: .6em;
+  }
+  .who:empty { display: none; }
+
+  /* ===== 퀴즈 선택·제출 ===== */
+  button.choice { font-family: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .choice.picked { border-color: var(--ink); box-shadow: 0 0 0 3px var(--ink) inset; }
+  .choice.picked .no { background: var(--ink); color: #fff; }
+  .quiz-actions { display: flex; align-items: center; gap: 1em; margin-top: 1.4em; }
+  .quiz-actions .reveal-btn { margin-top: 0; white-space: nowrap; flex-shrink: 0; }
+  .submit-btn { background: var(--ink); }
+  .submit-btn:disabled { opacity: .35; cursor: default; }
+  .submit-msg { font-size: 1.1em; font-weight: 700; color: var(--muted); }
+  .submit-msg.ok { color: var(--green); }
+  .submit-msg.err { color: var(--red); }
+  /* 학생 모드: 제출하기 전에는 정답 공개 버튼을 숨김 */
+  body.student:not(.submitted) #revealBtn { display: none; }
+  /* 선생님(TV) 모드: 제출 버튼 숨김 */
+  body:not(.student) #submitBtn { display: none; }
+  .submitted .choice, .revealed .choice { pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- 1. 표지 (인트로 모션) -->
+<section class="slide intro" id="intro">
+  <!-- 배경: 화면을 가로지르는 심전도 선 -->
+  <svg class="ecg-bg" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
+    <path class="ecg-line" pathLength="1000"
+      d="M0 100 H520 L545 100 L560 80 L575 100 L600 100 L620 20 L645 180 L668 60 L688 100 L720 100 L745 88 L770 100 H1600"/>
+  </svg>
+
+  <div class="row">
+    <div class="text">
+      <span class="tag i-tag">체육</span>
+      <h1>
+        <span class="mask"><span class="i-line l1">생명을 구하는</span></span><br>
+        <span class="mask"><span class="i-line l2">심폐소생술</span></span>
+      </h1>
+      <p class="lead i-lead">쓰러진 사람을 봤을 때, 내가 할 수 있는 4가지</p>
+      <form class="i-steps entry" id="entryForm" autocomplete="off">
+        <input id="stuNo" type="number" inputmode="numeric" min="1" max="99" placeholder="번호" required>
+        <input id="stuName" type="text" maxlength="20" placeholder="이름" required>
+        <button type="submit">입장</button>
+      </form>
+      <div class="entry-msg" id="entryMsg"></div>
+      <button type="button" class="skip-link" id="skipBtn">입장 없이 보기 (선생님 TV용)</button>
+    </div>
+    <div class="visual">
+      <div class="i-heart-wrap">
+        <span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
+        <svg class="i-heart" viewBox="0 0 100 90" aria-hidden="true">
+          <path fill="#d7263d" d="M50 88 C20 66 2 50 2 28 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 28 C98 50 80 66 50 88Z"/>
+          <path class="i-pulse" pathLength="100" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M16 42 H36 L42 30 L50 56 L57 38 L62 42 H84"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2. 반응 확인, 119, AED -->
+<section class="slide">
+  <div class="row">
+    <div class="text">
+      <div class="step">1단계</div>
+      <h2>반응 확인 →<br>119 신고 + AED 요청</h2>
+      <ul class="big">
+        <li>어깨를 두드리며 <b>"괜찮으세요?"</b></li>
+        <li>반응이 없으면 주변 사람을 정확히 지목해서 <b>"119에 신고해 주세요!"</b></li>
+        <li><b>"자동심장충격기(AED) 가져다주세요!"</b></li>
+      </ul>
+    </div>
+    <div class="visual">
+      <div class="icon-circle">119</div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 가슴 압박 -->
+<section class="slide">
+  <div class="row">
+    <div class="text">
+      <div class="step">2단계</div>
+      <h2>가슴 압박</h2>
+      <p class="big">두 손을 겹쳐 <b>가슴 중앙</b>을<br>팔을 쭉 펴고 강하고 빠르게!</p>
+      <div class="stats">
+        <div class="stat"><div class="v">100~120</div><div class="k">1분에 누르는 횟수</div></div>
+        <div class="stat"><div class="v">약 5cm</div><div class="k">누르는 깊이 (성인)</div></div>
+      </div>
+    </div>
+    <div class="visual">
+      <div>
+        <svg class="heart" viewBox="0 0 100 90" aria-hidden="true">
+          <path fill="#d7263d" d="M50 88 C20 66 2 50 2 28 C2 12 14 2 28 2 C38 2 46 8 50 16 C54 8 62 2 72 2 C86 2 98 12 98 28 C98 50 80 66 50 88Z"/>
+        </svg>
+        <div class="beat-label">이 박자로 눌러요</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. 이완 -->
+<section class="slide">
+  <div class="row">
+    <div class="text">
+      <div class="step">3단계</div>
+      <h2>압박 후 가슴이<br>완전히 올라오게</h2>
+      <p class="big">누른 다음에는 손에 힘을 빼고<br>가슴이 <b>제자리로 다 올라올 때까지</b> 기다려요.</p>
+      <div class="callout">꾹 누르고 → 쭉 올라오고</div>
+    </div>
+    <div class="visual">
+      <div class="icon-circle">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M50 12 L50 70" stroke="#d7263d" stroke-width="9" stroke-linecap="round"/>
+          <path d="M30 52 L50 74 L70 52" fill="none" stroke="#d7263d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M18 88 H82" stroke="#6e7381" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 5. AED -->
+<section class="slide">
+  <div class="row">
+    <div class="text">
+      <div class="step">4단계</div>
+      <h2>AED가 오면<br>음성 안내를 따라요</h2>
+      <ul class="big">
+        <li>전원을 켜면 기계가 <b>말로 알려 줘요</b></li>
+        <li>안내대로 패드를 붙이고 따라 하면 돼요</li>
+        <li>119 구급대가 올 때까지 <b>멈추지 않기!</b></li>
+      </ul>
+    </div>
+    <div class="visual">
+      <div class="icon-circle">
+        <svg viewBox="0 0 100 100" aria-hidden="true">
+          <path d="M56 8 L24 56 H48 L42 92 L76 40 H52 Z" fill="#d7263d"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. 퀴즈 -->
+<section class="slide" id="quiz">
+  <span class="tag">퀴즈</span>
+  <h2>가슴 압박, 1분에 몇 번 눌러야 할까?</h2>
+  <div class="choices" id="choices">
+    <button class="choice" data-v="30~50회"><span class="no">1</span>30~50회</button>
+    <button class="choice" data-v="60~80회"><span class="no">2</span>60~80회</button>
+    <button class="choice correct" data-v="100~120회"><span class="no">3</span>100~120회</button>
+    <button class="choice" data-v="150~180회"><span class="no">4</span>150~180회</button>
+  </div>
+  <div class="quiz-actions">
+    <button class="reveal-btn submit-btn" id="submitBtn" disabled>답 제출</button>
+    <button class="reveal-btn" id="revealBtn">정답 공개</button>
+    <span class="submit-msg" id="submitMsg"></span>
+  </div>
+  <div class="answer">정답은 3번, 1분에 100~120회! 1초에 2번 정도 빠르게 눌러요.</div>
+</section>
+
+<div class="bar">
+  <div class="dots" id="dots"></div>
+  <div class="nav">
+    <span class="who" id="who"></span>
+    <span class="help">← → 넘기기 · F 전체 화면</span>
+    <button id="prevBtn">이전</button>
+    <span class="page" id="page"></span>
+    <button id="nextBtn">다음</button>
+  </div>
+</div>
+
+<script>
+  /* ================================================================
+     ★ 설정: Apps Script 웹 앱 주소를 따옴표 안에 붙여 넣으세요.
+        (Code.gs를 배포하면 나오는 https://script.google.com/macros/s/.../exec 주소)
+     ================================================================ */
+  const SHEET_URL = 'https://script.google.com/macros/s/AKfycbwA3__3j-0A73iTcgefAeHD3wHym67BHWMM1adTn38PsV797zbLHjvGyyLd8IPlu-1q/exec';
+
+  const QUIZ_ID = 'CPR-1 가슴 압박 횟수';
+
+  const slides = [...document.querySelectorAll('.slide')];
+  const dotsEl = document.getElementById('dots');
+  const pageEl = document.getElementById('page');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const quiz = document.getElementById('quiz');
+  const intro = document.getElementById('intro');
+  const entryForm = document.getElementById('entryForm');
+  const entryMsg = document.getElementById('entryMsg');
+  const whoEl = document.getElementById('who');
+  const choicesEl = document.getElementById('choices');
+  const submitBtn = document.getElementById('submitBtn');
+  const submitMsg = document.getElementById('submitMsg');
+
+  let cur = 0;
+  let student = null;      // { no, name } — 입장한 학생
+  let guest = false;       // 입장 없이 보기 (선생님 TV)
+  let picked = null;       // 고른 답
+  let submitting = false;
+
+  slides.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    d.onclick = () => go(i);
+    dotsEl.appendChild(d);
+  });
+
+  function canLeaveIntro() { return student || guest; }
+
+  function nudgeEntry() {
+    entryForm.classList.remove('shake'); void entryForm.offsetWidth; entryForm.classList.add('shake');
+    entryMsg.style.color = 'var(--red)';
+    entryMsg.textContent = '번호와 이름을 넣고 입장해 주세요';
+    document.getElementById(document.getElementById('stuNo').value ? 'stuName' : 'stuNo').focus();
+  }
+
+  function go(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (cur === 0 && i > 0 && !canLeaveIntro()) { nudgeEntry(); return; }
+    cur = i;
+    slides.forEach((s, j) => {
+      s.classList.toggle('active', j === cur);
+      s.classList.toggle('prev', j < cur);
+    });
+    [...dotsEl.children].forEach((d, j) => d.classList.toggle('on', j === cur));
+    // 인트로 화면에 들어올 때마다 모션을 처음부터 다시 재생
+    intro.classList.remove('play');
+    if (slides[cur] === intro) { void intro.offsetWidth; intro.classList.add('play'); }
+    pageEl.textContent = (cur + 1) + ' / ' + slides.length;
+    prevBtn.disabled = cur === 0;
+    nextBtn.disabled = cur === slides.length - 1;
+  }
+
+  /* ----- 입장 ----- */
+  entryForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const no = parseInt(document.getElementById('stuNo').value, 10);
+    const name = document.getElementById('stuName').value.trim();
+    if (!no || no < 1 || !name) { nudgeEntry(); return; }
+    student = { no, name };
+    document.body.classList.add('student');
+    intro.classList.add('entered');
+    entryMsg.style.color = '';
+    entryMsg.textContent = `${no}번 ${name} 학생, 환영해요!`;
+    whoEl.textContent = `${no}번 ${name}`;
+    document.activeElement.blur();
+    setTimeout(() => { if (cur === 0) go(1); }, 1300);
+  });
+
+  document.getElementById('skipBtn').onclick = () => {
+    guest = true;
+    intro.classList.add('entered');
+    go(1);
+  };
+
+  /* ----- 퀴즈 ----- */
+  choicesEl.addEventListener('click', e => {
+    const btn = e.target.closest('.choice');
+    if (!btn || document.body.classList.contains('submitted') || quiz.classList.contains('revealed')) return;
+    choicesEl.querySelectorAll('.choice').forEach(c => c.classList.toggle('picked', c === btn));
+    picked = btn;
+    submitBtn.disabled = false;
+  });
+
+  async function sendToSheet(payload) {
+    const body = JSON.stringify(payload);
+    try {
+      // 응답을 읽을 수 있으면 저장 결과까지 확인
+      const res = await fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || '저장 실패');
+      return true;
+    } catch (err) {
+      if (err instanceof TypeError) {
+        // 브라우저가 응답 읽기를 막는 경우: 보내기만 하고 성공으로 간주
+        await fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body });
+        return true;
+      }
+      throw err;
+    }
+  }
+
+  submitBtn.onclick = async () => {
+    if (!picked || submitting || !student) return;
+    if (!SHEET_URL) {
+      submitMsg.className = 'submit-msg err';
+      submitMsg.textContent = '시트 주소가 설정되지 않았어요 (선생님께 알려 주세요)';
+      return;
+    }
+    submitting = true;
+    submitBtn.disabled = true;
+    submitMsg.className = 'submit-msg';
+    submitMsg.textContent = '보내는 중…';
+    const answer = picked.dataset.v;
+    try {
+      await sendToSheet({
+        no: student.no,
+        name: student.name,
+        quiz: QUIZ_ID,
+        answer,
+        correct: picked.classList.contains('correct'),
+        clientTime: new Date().toISOString()
+      });
+      document.body.classList.add('submitted');
+      submitBtn.textContent = '제출 완료';
+      submitMsg.className = 'submit-msg ok';
+      submitMsg.textContent = `"${answer}"(으)로 제출했어요. 선생님이 정답을 공개할 때까지 기다려요!`;
+    } catch (err) {
+      submitBtn.disabled = false;
+      submitMsg.className = 'submit-msg err';
+      submitMsg.textContent = '전송에 실패했어요. 다시 눌러 주세요.';
+      console.error(err);
+    } finally {
+      submitting = false;
+    }
+  };
+
+  function reveal() { quiz.classList.add('revealed'); }
+
+  prevBtn.onclick = () => go(cur - 1);
+  nextBtn.onclick = () => go(cur + 1);
+  document.getElementById('revealBtn').onclick = reveal;
+
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;   // 이름 입력 중에는 단축키 무시
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) {
+      e.preventDefault();
+      // 선생님 TV 모드에서 퀴즈 화면의 '다음' = 정답 공개
+      if (slides[cur] === quiz && guest && !quiz.classList.contains('revealed')) reveal();
+      else go(cur + 1);
+    } else if (['ArrowLeft', 'PageUp'].includes(e.key)) {
+      e.preventDefault(); go(cur - 1);
+    } else if (e.key === 'Home') go(0);
+    else if (e.key === 'End') go(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    } else if ((e.key === 'r' || e.key === 'R') && guest) {
+      quiz.classList.remove('revealed');   // 퀴즈 다시 가리기
+    }
+  });
+
+  go(0);
+</script>
+</body>
+</html>
